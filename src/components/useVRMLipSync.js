@@ -75,7 +75,7 @@ function textToVisemeTimeline(text, audioDurationMs) {
 const defaultLipsync = () => ({ aa: 0, ih: 0, ou: 0, ee: 0, oh: 0 });
 const defaultExpression = () => ({ happy: 0, angry: 0, sad: 0, relaxed: 0, surprised: 0 });
 
-export const useVRMLipSync = (audioRef, isPlaying, onUpdate, spokenText, expression) => {
+export const useVRMLipSync = (audioRef, isPlaying, spokenText, expression) => {
   const audioContextRef = useRef(null);
   const analyserRef = useRef(null);
   const sourceRef = useRef(null);
@@ -84,6 +84,10 @@ export const useVRMLipSync = (audioRef, isPlaying, onUpdate, spokenText, express
   const currentLipsyncRef = useRef(defaultLipsync());
   const currentExpressionRef = useRef(defaultExpression());
   const timelineRef = useRef([]);
+  const expressionRef = useRef(expression);
+
+  // keep expressionRef in sync without triggering re-runs
+  useEffect(() => { expressionRef.current = expression; }, [expression]);
 
   const startLipSync = (convertedText) => {
     if (!audioRef?.current || !isPlaying) {
@@ -159,14 +163,9 @@ export const useVRMLipSync = (audioRef, isPlaying, onUpdate, spokenText, express
         // To change intensity later: replace EXPRESSION_INTENSITY with a prop/state value
         const expr = currentExpressionRef.current;
         for (const key of EXPRESSION_KEYS) {
-          const target = expression === key ? EXPRESSION_INTENSITY : 0;
+          const target = expressionRef.current === key ? EXPRESSION_INTENSITY : 0;
           expr[key] += (target - expr[key]) * EXPRESSION_BLEND_SPEED;
         }
-
-        onUpdate({
-          lipsync: { ...ls },
-          expression: { ...expr },
-        });
 
         animationFrameRef.current = requestAnimationFrame(animate);
       };
@@ -194,5 +193,8 @@ export const useVRMLipSync = (audioRef, isPlaying, onUpdate, spokenText, express
       cancelled = true;
       cancelAnimationFrame(animationFrameRef.current);
     };
-  }, [audioRef, isPlaying, spokenText, expression]);
+  }, [audioRef, isPlaying, spokenText]);
+
+  // return refs so AnimatedModel reads them directly in useFrame
+  return { lipsyncRef: currentLipsyncRef, expressionRef: currentExpressionRef };
 };
