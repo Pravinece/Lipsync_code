@@ -2,7 +2,7 @@ import { useThree } from '@react-three/fiber';
 import AnimatedModel from './AnimatedModel';
 import { useEffect } from 'react';
 
-function Character({ modelConfigs,  onLoaded, isPlaying, morphValues }) {
+function Character({ modelConfigs,  onLoaded, isPlaying, morphValues, lipsyncValues, expressionValues }) {
   useEffect(() => {
     onLoaded?.();
   }, []);
@@ -17,6 +17,8 @@ function Character({ modelConfigs,  onLoaded, isPlaying, morphValues }) {
           visible={true}
           isPlaying={isPlaying}
           morphValues={morphValues}
+          lipsyncValues={lipsyncValues}
+          expressionValues={expressionValues}
         />
       ))}
     </>

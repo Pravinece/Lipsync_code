@@ -1,0 +1,26 @@
+import { useFrame } from '@react-three/fiber';
+
+// VRM expressionManager preset name mapping
+const LIPSYNC_KEYS = ['aa', 'ih', 'ou', 'ee', 'oh'];
+// three-vrm v3 remaps VRM0 preset names
+const EXPRESSION_KEYS = ['happy', 'angry', 'sad', 'relaxed', 'surprised'];
+
+export default function useVRMMorphTargets(vrm, lipsyncValues, expressionValues) {
+  useFrame((_, delta) => {
+    if (!vrm?.expressionManager) return;
+
+    LIPSYNC_KEYS.forEach(key => {
+      if (lipsyncValues?.[key] !== undefined) {
+        vrm.expressionManager.setValue(key, lipsyncValues[key]);
+      }
+    });
+
+    EXPRESSION_KEYS.forEach(key => {
+      if (expressionValues?.[key] !== undefined) {
+        vrm.expressionManager.setValue(key, expressionValues[key]);
+      }
+    });
+
+    vrm.update(delta);
+  });
+}

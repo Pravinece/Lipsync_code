@@ -1,0 +1,46 @@
+Your VRM log has 5 main sections. Here's what each does:
+
+1. humanoid — bone mapping
+
+Maps standard VRM bone names (hips, spine, neck, head, etc.) to node IDs in the mesh
+
+This is what lets you play any standard humanoid animation on this model without manual bone remapping
+
+Your model has full finger bones too (all proximal/intermediate/distal for both hands)
+
+2. blendShapeMaster — expressions (most important for you)
+
+These are your lipsync + emotion shapes:
+
+Lipsync: A, I, U, E, O → vowel mouth shapes (mapped to mesh 0, indices 23–27)
+
+Blink: Blink, Blink_L, Blink_R
+
+Emotions: Angry, Fun, Joy, Sorrow, Surprised
+
+In code: vrm.expressionManager.setValue('aa', 0.8) — these map directly to your chatbot states
+
+3. firstPerson — camera/eye tracking
+
+Defines where the first-person camera sits (on the head bone)
+
+lookAtTypeName: "Bone" means eye tracking moves actual eye bones, not blend shapes
+
+4. secondaryAnimation — physics (hair/cloth)
+
+All those boneGroups with stiffiness and dragForce are your hair physics
+
+Your model has 13 hair bone chains with collision against body parts (head, chest, arms)
+
+@pixiv/three-vrm handles this automatically via vrm.update(delta) each frame
+
+5. materialProperties — MToon shader
+
+All materials use VRM/MToon — the anime-style toon shader
+
+Hair uses Transparent/TransparentCutout render types
+
+Face/body use Opaque
+
+The key takeaway for your chatbot: your model already has A, I, U, E, O blend shapes ready — you just need to call vrm.expressionManager.setValue() instead of targeting raw morph targets like you do now with jawOpen, mouthFunnel, etc.
+

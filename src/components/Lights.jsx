@@ -32,26 +32,26 @@ export default function Lights() {
       <ambientLight intensity={1} /> 
       
       {/* Key Light */}
-      <directionalLight
+      {/* <directionalLight
         ref={keyLightRef}
         position={[5, 10, 5]}
         intensity={1}
         castShadow
-      />
+      /> */}
       
       {/* Fill Light */}
-      <directionalLight
+      {/* <directionalLight
         ref={fillLightRef}
         position={[-5, 5, 5]}
         intensity={1}
-      />
+      /> */}
       
       {/* Back Light */}
-      <directionalLight
+      {/* <directionalLight
         ref={backLightRef}
         position={[0, 5, -5]}
         intensity={1}
-      />
+      /> */}
     </>
   );
 }

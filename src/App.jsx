@@ -1,4 +1,4 @@
-import React, { useState, useRef, Suspense, useActionState } from "react";
+import React, { useState, useRef, Suspense, useActionState, useEffect } from "react";
 import { Html, Loader } from "@react-three/drei";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
@@ -11,7 +11,8 @@ import Lights from "./components/Lights";
 // import { useLipSync } from "./components/useLipSync";
 import CameraController from "./components/CameraController";
 import axios from 'axios'
-import { useLipSync } from 'use-lipsync';
+import { useVRMLipSync } from "./components/useVRMLipSync";
+// import { useLipSync } from 'use-lipsync';
 
 const chair = [{ id: "https://app.migotoai.com/file/uploads/other/20251111112542_2b59d285.glb" }];
 
@@ -25,8 +26,20 @@ function App() {
   const [morphValues, setMorphValues] = useState({ jawOpen: 0, mouthFunnel: 0, mouthSmileLeft: 0, mouthSmileRight: 0 });
   const [spokenText, setSpokenText] = useState('');
   const [voiceId, setVoiceId] = useState("en-IN-PrabhatNeural");
+  const [vrmMorphValues, setVrmMorphValues] = useState({ lipsync: {}, expression: {} });
+  const [expression, setExpression] = useState(null); // 'joy' | 'angry' | 'sorrow' | 'fun' | 'surprised' | null
 
-  useLipSync(audioRef, isPlaying, setMorphValues, spokenText);
+  useVRMLipSync(audioRef, isPlaying, setVrmMorphValues, spokenText, expression);
+//   useEffect(()=>{
+//     setVrmMorphValues({lipsync: {}, expression: {
+//     "joy": 0,
+//     "angry": 0,
+//     "sorrow": 1,
+//     "fun": 0,
+//     "surprised": 0
+// }})
+//   },[])
+  // useLipSync(audioRef, isPlaying, setMorphValues, spokenText);
 
   const avatars = {
     persona_id: [{ name: "Trainer" }],
@@ -160,7 +173,9 @@ function App() {
             <Character
               modelConfigs={avatars}
               isPlaying={isPlaying}
-              morphValues={morphValues}
+              // morphValues={morphValues}
+              lipsyncValues={vrmMorphValues.lipsync}
+              expressionValues={vrmMorphValues.expression}
             />
             <Chair chair={chair} />
           </Suspense>
@@ -171,6 +186,18 @@ function App() {
       <div className={styles.footer}>
         <div className={styles.container}>
           <form onSubmit={handleSpeak} style={{ display: 'flex', flexDirection: 'column' }}>
+          <Select
+            value={expression}
+            onChange={setExpression}
+            options={[
+              { label: 'None', value: 'neutral' },
+              { label: 'happy', value: 'happy' },
+              { label: 'Angry', value: 'angry' },
+              { label: 'Sad', value: 'sad' },
+              { label: 'Relaxed', value: 'relaxed' },
+              { label: 'Surprised', value: 'Surprised' },
+            ]}
+          />
           <Select
               value={voiceId}
               onChange={setVoiceId}
