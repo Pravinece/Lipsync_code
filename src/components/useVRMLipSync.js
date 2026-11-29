@@ -128,7 +128,6 @@ export const useVRMLipSync = (audioRef, isPlaying, spokenText, expression) => {
         analyserRef.current.getByteFrequencyData(dataArray);
         const volume = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
 
-        // --- Lipsync target ---
         let lipsyncTarget = VISEME_MAP.sil;
 
         if (timelineRef.current.length > 0) {
@@ -153,13 +152,11 @@ export const useVRMLipSync = (audioRef, isPlaying, spokenText, expression) => {
           else lipsyncTarget = VISEME_MAP.DD;
         }
 
-        // Lerp lipsync
         const ls = currentLipsyncRef.current;
         for (const key of Object.keys(ls)) {
           ls[key] += (lipsyncTarget[key] - ls[key]) * LIPSYNC_LERP;
         }
 
-        // --- Expression target ---
         // To change intensity later: replace EXPRESSION_INTENSITY with a prop/state value
         const expr = currentExpressionRef.current;
         for (const key of EXPRESSION_KEYS) {
@@ -195,6 +192,6 @@ export const useVRMLipSync = (audioRef, isPlaying, spokenText, expression) => {
     };
   }, [audioRef, isPlaying, spokenText]);
 
-  // return refs so AnimatedModel reads them directly in useFrame
+  // return refs so AnimatedModel reads them directly in useFrame — no React state involved
   return { lipsyncRef: currentLipsyncRef, expressionRef: currentExpressionRef };
 };

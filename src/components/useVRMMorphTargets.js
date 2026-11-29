@@ -22,6 +22,7 @@ export default function useVRMMorphTargets(vrm, lipsyncRef, expressionRef) {
         vrm.expressionManager.setValue(key, expressionValues[key]);
     });
 
+    // handles expressions + spring bone hair physics together
     vrm.update(delta);
   });
 }

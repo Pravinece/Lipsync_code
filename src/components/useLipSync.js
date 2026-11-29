@@ -1,12 +1,12 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { LipsyncEn } from '@met4citizen/talkinghead/modules/lipsync-en.mjs';
 import { convertToPhonetic } from './phoneticConvert';
 
 const lipsync = new LipsyncEn();
 
-// TalkingHead Oculus viseme → ARKit morph target mapping
+// TalkingHead Oculus viseme → ARKit morph target mapping (for GLB)
 const VISEME_MAP = {
-  sil: { jawOpen: 0, mouthFunnel: 0, mouthSmileLeft: 0 },
+  sil: { jawOpen: 0,   mouthFunnel: 0,   mouthSmileLeft: 0 },
   PP:  { jawOpen: 0.0, mouthFunnel: 0.8, mouthSmileLeft: 0 },
   FF:  { jawOpen: 0.2, mouthFunnel: 0.0, mouthSmileLeft: 0 },
   TH:  { jawOpen: 0.3, mouthFunnel: 0.0, mouthSmileLeft: 0 },
@@ -21,30 +21,25 @@ const VISEME_MAP = {
   I:   { jawOpen: 0.2, mouthFunnel: 0.0, mouthSmileLeft: 0.4 },
   O:   { jawOpen: 0.4, mouthFunnel: 0.7, mouthSmileLeft: 0 },
   U:   { jawOpen: 0.2, mouthFunnel: 0.8, mouthSmileLeft: 0 },
-}
-
-
+};
 
 function textToVisemeTimeline(text, audioDurationMs) {
   const words = text.split(/\s+/).filter(Boolean);
   if (!words.length) return [];
 
-  // Get visemes for each word
   const wordResults = words.map(w => {
     const processed = lipsync.preProcessText(w);
     return lipsync.wordsToVisemes(processed);
   });
 
-  // Calculate total relative time units across all words
   let totalUnits = 0;
   const wordMeta = wordResults.map(r => {
     const wordDur = r.times.length
       ? r.times[r.times.length - 1] + r.durations[r.durations.length - 1]
       : 0;
-    // Add a small gap between words
     const withGap = wordDur + 0.5;
     totalUnits += withGap;
-    return { result: r, duration: wordDur, withGap: withGap };
+    return { result: r, duration: wordDur, withGap };
   });
 
   if (totalUnits === 0) return [];
@@ -67,7 +62,6 @@ function textToVisemeTimeline(text, audioDurationMs) {
   return timeline;
 }
 
-
 export const useLipSync = (audioRef, isPlaying, onMorphUpdate, spokenText) => {
   const audioContextRef = useRef(null);
   const analyserRef = useRef(null);
@@ -76,18 +70,15 @@ export const useLipSync = (audioRef, isPlaying, onMorphUpdate, spokenText) => {
   const isSetupRef = useRef(false);
   const currentMorphRef = useRef({ jawOpen: 0, mouthFunnel: 0, mouthSmileLeft: 0 });
   const timelineRef = useRef([]);
-  const audioStartTimeRef = useRef(0);
 
   const startLipSync = (convertedText) => {
     if (!audioRef?.current || !isPlaying) {
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
+      cancelAnimationFrame(animationFrameRef.current);
       return;
     }
-  
+
     const audio = audioRef.current;
-  
+
     const setupAudioContext = () => {
       if (!isSetupRef.current) {
         try {
@@ -104,27 +95,24 @@ export const useLipSync = (audioRef, isPlaying, onMorphUpdate, spokenText) => {
           return;
         }
       }
-  
-      // Build viseme timeline from text
+
       if (convertedText && audio.duration) {
         timelineRef.current = textToVisemeTimeline(convertedText, audio.duration * 1000);
       } else {
         timelineRef.current = [];
       }
-      audioStartTimeRef.current = performance.now();
-  
+
       const dataArray = new Uint8Array(analyserRef.current.frequencyBinCount);
-  
+
       const animate = () => {
         if (!isPlaying) return;
-  
+
         analyserRef.current.getByteFrequencyData(dataArray);
         const volume = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
-  
+
         let target = VISEME_MAP.sil;
-  
+
         if (timelineRef.current.length > 0) {
-          // Text-based viseme lookup
           const elapsed = audio.currentTime * 1000;
           const active = timelineRef.current.find(
             v => elapsed >= v.startMs && elapsed < v.startMs + v.durationMs
@@ -132,12 +120,11 @@ export const useLipSync = (audioRef, isPlaying, onMorphUpdate, spokenText) => {
           if (active && volume > 10) {
             target = VISEME_MAP[active.viseme] || VISEME_MAP.sil;
           }
-        } 
-        else if (volume > 30) {          
+        } else if (volume > 30) {
           const lowFreq = dataArray.slice(0, 10).reduce((a, b) => a + b, 0) / 10;
           const midFreq = dataArray.slice(10, 30).reduce((a, b) => a + b, 0) / 20;
           const highFreq = dataArray.slice(30, 60).reduce((a, b) => a + b, 0) / 30;
-  
+
           if (highFreq > 150) target = VISEME_MAP.SS;
           else if (midFreq > 180 && highFreq > 100) target = VISEME_MAP.E;
           else if (midFreq > 150) target = VISEME_MAP.I;
@@ -146,45 +133,38 @@ export const useLipSync = (audioRef, isPlaying, onMorphUpdate, spokenText) => {
           else if (lowFreq > 150) target = VISEME_MAP.aa;
           else target = VISEME_MAP.DD;
         }
-  
-        // Lerp smoothing
+
         const lerpFactor = 0.19;
         currentMorphRef.current.jawOpen += (target.jawOpen - currentMorphRef.current.jawOpen) * lerpFactor;
         currentMorphRef.current.mouthFunnel += (target.mouthFunnel - currentMorphRef.current.mouthFunnel) * lerpFactor;
         currentMorphRef.current.mouthSmileLeft += (target.mouthSmileLeft - currentMorphRef.current.mouthSmileLeft) * lerpFactor;
-  
+
         onMorphUpdate({ ...currentMorphRef.current });
         animationFrameRef.current = requestAnimationFrame(animate);
       };
-  
+
       animate();
     };
-  
-    const handlePlay = () => setupAudioContext();
-    audio.addEventListener('play', handlePlay);
+
+    audio.addEventListener('play', setupAudioContext);
     if (!audio.paused) setupAudioContext();
-  
-  }
+  };
 
   useEffect(() => {
-    if(!spokenText){
-      return
-    }
+    if (!spokenText) return;
     let cancelled = false;
-    let convertedText = "";
+
     const run = async () => {
-    
-      convertedText = await convertToPhonetic(spokenText);
+      const convertedText = await convertToPhonetic(spokenText);
       if (cancelled) return;
       startLipSync(convertedText);
     };
-    
+
     run();
 
     return () => {
       cancelled = true;
-      // audio.removeEventListener('play', handlePlay);
-      if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+      cancelAnimationFrame(animationFrameRef.current);
     };
   }, [audioRef, isPlaying, onMorphUpdate, spokenText]);
 };

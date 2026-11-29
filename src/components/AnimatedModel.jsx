@@ -1,10 +1,14 @@
 import { useAnimations, useGLTF } from '@react-three/drei';
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { useLoader } from '@react-three/fiber';
 import { GLTFLoader } from 'three/examples/jsm/Addons.js';
 import useVRMMorphTargets from './useVRMMorphTargets';
 import { useVRMLipSync } from './useVRMLipSync';
+
+// --- VRM AnimatedModel ---
+// Use this component for .vrm files
+// For GLB files, see AnimatedModelGLB.jsx
 
 function AnimatedModel({ url, visible, animationUrl, audioRef, isPlaying, spokenText, expression }) {
   const gltf = useLoader(GLTFLoader, url, (loader) => {
@@ -24,6 +28,7 @@ function AnimatedModel({ url, visible, animationUrl, audioRef, isPlaying, spoken
     if (!vrm) return;
     VRMUtils.removeUnnecessaryVertices(scene);
     VRMUtils.combineSkeletons(scene);
+    // DO NOT call VRMUtils.combineMorphs(vrm) — breaks expressionManager
   }, [gltf]);
 
   return <primitive
