@@ -92,7 +92,7 @@ function App() {
     <div className={styles.modelContainer}>
       <div className={styles.sceneContainer}>
         <Canvas
-          gl={{ preserveDrawingBuffer: true, logarithmicDepthBuffer: true }}
+          gl={{ preserveDrawingBunffer: true, logarithmicDepthBuffer: true }}
           camera={{ position: [0, 1, 2], fov: 45 }}
           shadows
         >
